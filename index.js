@@ -1,12 +1,8 @@
 const express = require("express");
 const bcrypt = require("bcrypt");
-const { Pool } = require("pg");
-const jwt = require("jsonwebtoken")
-
-const pool = new Pool({
-  connectionString:
-    "postgresql://neondb_owner:npg_lIy0LYWQVE8J@ep-ancient-smoke-aottlmda-pooler.c-2.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require",
-});
+const jwt = require("jsonwebtoken");
+const { pool } = require("./models.js");
+const { authMiddleware } = require("./middleware.js");
 
 const app = express();
 app.use(express.json());
@@ -68,11 +64,25 @@ app.post("/signin", async (req, res) => {
     res.status(200).json({
       token,
     });
-  }else {
+  } else {
     res.status(403).json({
-        message: "password is invalid"
-    })
+      message: "password is invalid",
+    });
   }
+});
+
+app.post("/todo", authMiddleware, async (req, res) => {
+  const title = req.body.title;
+  console.log(title);
+  const newTodo = await pool.query(
+    "INSERT INTO todo (title,user_id) VALUES ($1, $2) RETURNING id",
+    [title, req.userId],
+  );
+  console.log(newTodo);
+  res.status(200).json({
+    id: newTodo.rows[0].id,
+    message: "todo get created",
+  });
 });
 
 app.listen(3000, () => {
