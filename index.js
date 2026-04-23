@@ -85,6 +85,15 @@ app.post("/todo", authMiddleware, async (req, res) => {
   });
 });
 
+app.get("/todo", authMiddleware, async (req, res) => {
+  const allTodos = await pool.query("SELECT * FROM todo WHERE user_id = $1", [
+    req.userId,
+  ]);
+  res.status(200).json({
+    todos: allTodos.rows,
+  });
+});
+
 app.listen(3000, () => {
   console.log("Server is running on 3000");
 });
